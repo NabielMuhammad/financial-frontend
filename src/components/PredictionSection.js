@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-
+import { TrendingUp, TrendingDown, Activity } from 'lucide-react';
 
 const PredictionSection = ({ predictions, onGetPrediction }) => {
   const [selectedStock, setSelectedStock] = useState('BBCA');
@@ -11,50 +11,119 @@ const PredictionSection = ({ predictions, onGetPrediction }) => {
     setIsLoading(false);
   };
 
+  const getTrendColor = (trend) => {
+    switch (trend) {
+      case 'BUY': return 'text-accent-emerald bg-accent-emerald/10';
+      case 'SELL': return 'text-accent-rose bg-accent-rose/10';
+      default: return 'text-accent-amber bg-accent-amber/10';
+    }
+  };
+
   return (
-    <section id="prediksi" className="py-20 bg-white">
+    <section id="prediksi" className="section-darker py-20">
       <div className="container mx-auto px-4">
-        <h2 className="text-4xl font-bold text-gray-800 text-center mb-4">Prediksi Harga Saham</h2>
-        <p className="text-xl text-gray-600 text-center mb-12">Gunakan AI untuk memprediksi pergerakan saham</p>
-        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-8 border">
-          <select 
-            value={selectedStock} 
-            onChange={(e) => setSelectedStock(e.target.value)} 
-            className="w-full p-3 border border-gray-300 rounded-lg mb-4 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+        <h2 className="text-3xl md:text-4xl font-bold text-white text-center mb-4 animate-fade-in">
+          Prediksi Harga Saham
+        </h2>
+        <p className="text-lg text-dark-400 text-center mb-12 animate-fade-in animation-delay-100">
+          Gunakan AI untuk memprediksi pergerakan saham
+        </p>
+
+        <div className="max-w-4xl mx-auto glass-card p-8 animate-fade-in animation-delay-200">
+          {/* Stock Selector */}
+          <div className="flex items-center gap-3 mb-4">
+            <Activity className="h-5 w-5 text-accent-purple" />
+            <span className="text-dark-300 font-medium">Pilih Saham</span>
+          </div>
+          <select
+            value={selectedStock}
+            onChange={(e) => setSelectedStock(e.target.value)}
+            className="input-glow w-full mb-5"
           >
             <option value="BBCA">Bank Central Asia (BBCA)</option>
             <option value="BBRI">Bank Rakyat Indonesia (BBRI)</option>
             <option value="TLKM">Telkom Indonesia (TLKM)</option>
             <option value="ASII">Astra International (ASII)</option>
           </select>
-          <button 
+
+          <button
             onClick={handleGetPrediction}
             disabled={isLoading}
-            className="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition duration-200 disabled:bg-gray-400"
+            className="btn-glow w-full py-4 text-center disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
           >
-            {isLoading ? 'Menganalisis...' : 'Dapatkan Prediksi AI'}
+            {isLoading ? (
+              <span className="flex items-center justify-center gap-2">
+                <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Menganalisis...
+              </span>
+            ) : (
+              'Dapatkan Prediksi AI'
+            )}
           </button>
+
+          {/* Results */}
           {predictions && (
-            <div className="mt-6 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-6 border">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4 text-center">Hasil Prediksi untuk {selectedStock}</h3>
-              <div className="grid md:grid-cols-3 gap-4 text-center">
-                <div className="bg-white rounded-lg p-4 shadow-sm">
-                  <div className="text-2xl font-bold text-green-600 mb-1">Rp {predictions.predicted_price.toLocaleString()}</div>
-                  <div className="text-sm text-gray-600">Prediksi Harga</div>
-                </div>
-                <div className="bg-white rounded-lg p-4 shadow-sm">
-                  <div className="text-2xl font-bold text-blue-600 mb-1">{predictions.confidence}%</div>
-                  <div className="text-sm text-gray-600">Tingkat Keyakinan</div>
-                </div>
-                <div className="bg-white rounded-lg p-4 shadow-sm">
-                  <div className={`text-2xl font-bold mb-1 ${
-                    predictions.trend === 'BUY' ? 'text-green-600' : 
-                    predictions.trend === 'SELL' ? 'text-red-600' : 'text-yellow-600'
-                  }`}>
-                    {predictions.trend}
+            <div className="mt-8 animate-scale-in">
+              <div className="gradient-border glass-card-light p-6">
+                <h3 className="text-lg font-semibold text-white mb-6 text-center flex items-center justify-center gap-2">
+                  <Activity className="h-5 w-5 text-accent-purple" />
+                  Hasil Prediksi untuk {selectedStock}
+                </h3>
+
+                <div className="grid md:grid-cols-3 gap-4">
+                  {/* Predicted Price */}
+                  <div className="glass-card-light p-5 text-center">
+                    <div className="flex justify-center mb-2">
+                      <TrendingUp className="h-6 w-6 text-accent-emerald" />
+                    </div>
+                    <div className="text-2xl font-bold text-accent-emerald mb-1">
+                      Rp {predictions.predicted_price.toLocaleString()}
+                    </div>
+                    <div className="text-sm text-dark-500">Prediksi Harga</div>
                   </div>
-                  <div className="text-sm text-gray-600">Rekomendasi</div>
+
+                  {/* Confidence */}
+                  <div className="glass-card-light p-5 text-center">
+                    <div className="flex justify-center mb-2">
+                      <div className="relative w-12 h-12">
+                        <svg className="transform -rotate-90 w-12 h-12" viewBox="0 0 36 36">
+                          <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(59,130,246,0.15)" strokeWidth="3" />
+                          <circle
+                            cx="18" cy="18" r="14" fill="none"
+                            stroke="#3b82f6" strokeWidth="3"
+                            strokeDasharray={`${predictions.confidence * 0.88} 88`}
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </div>
+                    </div>
+                    <div className="text-2xl font-bold text-accent-blue mb-1">
+                      {predictions.confidence}%
+                    </div>
+                    <div className="text-sm text-dark-500">Tingkat Keyakinan</div>
+                  </div>
+
+                  {/* Trend */}
+                  <div className="glass-card-light p-5 text-center">
+                    <div className="flex justify-center mb-2">
+                      {predictions.trend === 'SELL'
+                        ? <TrendingDown className="h-6 w-6 text-accent-rose" />
+                        : <TrendingUp className="h-6 w-6 text-accent-emerald" />}
+                    </div>
+                    <div className={`text-2xl font-bold mb-1 inline-block px-4 py-1 rounded-full ${getTrendColor(predictions.trend)}`}>
+                      {predictions.trend}
+                    </div>
+                    <div className="text-sm text-dark-500 mt-1">Rekomendasi</div>
+                  </div>
                 </div>
+
+                {/* Disclaimer */}
+                <p className="text-xs text-dark-600 text-center mt-5">
+                  ⚠️ Ini hanya prediksi AI dan bukan nasihat investasi. Selalu lakukan riset sendiri.
+                </p>
               </div>
             </div>
           )}
@@ -63,4 +132,5 @@ const PredictionSection = ({ predictions, onGetPrediction }) => {
     </section>
   );
 };
+
 export default PredictionSection;

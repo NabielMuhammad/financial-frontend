@@ -1,108 +1,200 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Send, Bot, User } from 'lucide-react';
 import apiService from '../services/api';
+import { sanitizeInput } from '../utils/security';
 
 const ChatbotSection = () => {
   const [messages, setMessages] = useState([
-    { type: 'bot', text: 'Halo! Saya AI Investment Assistant yang dipowered oleh Deepseek. Ada yang bisa saya bantu tentang investasi saham?' }
+    {
+      type: 'bot',
+      text: 'Halo! Saya adalah Asisten Investasi AI. Silakan tanyakan apa saja seputar investasi saham di Indonesia. 🚀',
+    },
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [suggestions, setSuggestions] = useState([
+    'Apa itu saham?',
+    'Apa itu PE ratio?',
+    'Bagaimana cara diversifikasi?',
+  ]);
 
-  const sendMessage = async () => {
-    if (!input.trim()) return;
-    
-    const newMessages = [...messages, { type: 'user', text: input }];
+  const messagesEndRef = useRef(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    if (messages.length > 1) {
+      scrollToBottom();
+    }
+  }, [messages]);
+
+  const handleSendMessage = async (messageText) => {
+    const rawText = typeof messageText === 'string' ? messageText.trim() : '';
+    if (!rawText) return;
+
+    // Sanitize input before displaying and sending
+    const text = sanitizeInput(rawText);
+
+    const newMessages = [...messages, { type: 'user', text }];
     setMessages(newMessages);
-    const userInput = input;
     setInput('');
     setIsLoading(true);
+    setSuggestions([]);
 
     try {
-      // Menggunakan Deepseek API melalui backend
-      const response = await apiService.sendChatMessage(userInput);
-      
-      setMessages([...newMessages, { 
-        type: 'bot', 
-        text: response.reply || response.message || 'Maaf, terjadi kesalahan dalam memproses permintaan Anda.' 
-      }]);
-    } catch (error) {
-      console.error('Error sending message:', error);
-      
-      // Fallback ke response manual jika Deepseek API gagal
-      const predefinedResponses = {
-        'apa itu saham': 'Saham adalah bukti kepemilikan suatu perusahaan. Ketika Anda membeli saham, Anda menjadi pemegang saham dan memiliki hak atas sebagian aset dan keuntungan perusahaan.',
-        'bagaimana cara investasi': 'Langkah investasi saham: 1) Buka rekening sekuritas, 2) Tentukan tujuan investasi, 3) Riset perusahaan, 4) Diversifikasi portfolio, 5) Monitor secara berkala.',
-        'apa itu diversifikasi': 'Diversifikasi adalah strategi menyebarkan investasi ke berbagai instrumen untuk mengurangi risiko. Jangan taruh semua telur dalam satu keranjang!',
-        'kapan waktu terbaik beli saham': 'Waktu terbaik adalah ketika harga saham undervalued dibanding nilai fundamentalnya. Gunakan analisis teknikal dan fundamental untuk menentukan timing.',
-        'apa itu PE ratio': 'Price to Earnings Ratio adalah perbandingan harga saham dengan laba per saham. PE rendah bisa menandakan saham undervalued, tapi perlu analisis lebih lanjut.',
+      const response = await apiService.sendChatMessage(rawText);
+
+      const botMessage = {
+        type: 'bot',
+        text: response.reply || 'Maaf, terjadi kesalahan. Coba lagi nanti.',
       };
 
-      let response = 'Maaf, saya sedang mengalami gangguan koneksi. Coba tanyakan tentang: "apa itu saham", "bagaimana cara investasi", "apa itu diversifikasi", "kapan waktu terbaik beli saham", atau "apa itu PE ratio".';
-      
-      // Check for predefined responses sebagai fallback
-      const lowerInput = userInput.toLowerCase();
-      Object.keys(predefinedResponses).forEach(key => {
-        if (lowerInput.includes(key)) {
-          response = predefinedResponses[key];
-        }
-      });
+      setMessages((prev) => [...prev, botMessage]);
 
-      setMessages([...newMessages, { type: 'bot', text: response }]);
+      if (response.suggestions && response.suggestions.length > 0) {
+        setSuggestions(response.suggestions);
+      }
+    } catch (error) {
+      console.error('Error sending message:', error);
+      const errorMessage = {
+        type: 'bot',
+        text: 'Maaf, server sedang mengalami gangguan. Silakan coba beberapa saat lagi. 🔧',
+      };
+      setMessages((prev) => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
     }
   };
 
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage(input);
+    }
+  };
+
   return (
-    <section id="chatbot" className="py-20 bg-gray-50">
+    <section id="chatbot" className="section-dark py-20">
       <div className="container mx-auto px-4">
-        <h2 className="text-4xl font-bold text-gray-800 text-center mb-4">AI Investment Assistant</h2>
-        <p className="text-xl text-gray-600 text-center mb-12">Powered by Deepseek - Tanyakan apapun tentang investasi saham</p>
-        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg border">
-          <div className="h-96 overflow-y-auto p-6 space-y-4 border-b">
+        <h2 className="text-3xl md:text-4xl font-bold text-white text-center mb-4 animate-fade-in">
+          AI Investment Assistant
+        </h2>
+        <p className="text-lg text-dark-400 text-center mb-12 animate-fade-in animation-delay-100">
+          Tanyakan apapun tentang analisis fundamental, teknikal, dan strategi investasi
+        </p>
+
+        <div className="max-w-4xl mx-auto glass-card overflow-hidden animate-fade-in animation-delay-200">
+          {/* Chat Header */}
+          <div className="bg-gradient-to-r from-accent-blue/10 via-accent-purple/10 to-accent-cyan/10 px-6 py-4 border-b border-white/5 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-accent-blue/10">
+                <Bot className="h-5 w-5 text-accent-blue" />
+              </div>
+              <div>
+                <h3 className="text-white font-semibold text-sm">InvestMentor AI</h3>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full bg-accent-emerald animate-pulse" />
+                  <span className="text-dark-500 text-xs">Online</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Messages Area */}
+          <div className="h-96 overflow-y-auto p-6 space-y-5 bg-dark-900/50">
             {messages.map((msg, i) => (
               <div key={i} className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`px-4 py-2 rounded-lg max-w-xs lg:max-w-md ${
-                  msg.type === 'user' 
-                    ? 'bg-blue-600 text-white rounded-br-none' 
-                    : 'bg-gray-100 text-gray-800 rounded-bl-none'
-                }`}>
-                  {msg.text}
+                <div className={`flex flex-col ${msg.type === 'user' ? 'items-end' : 'items-start'} max-w-xs lg:max-w-md`}>
+                  {/* Icon label */}
+                  <div className="flex items-center gap-1.5 mb-1.5 px-1">
+                    {msg.type === 'user' ? (
+                      <>
+                        <span className="text-dark-500 text-xs">Anda</span>
+                        <User className="h-3 w-3 text-dark-500" />
+                      </>
+                    ) : (
+                      <>
+                        <Bot className="h-3 w-3 text-accent-blue" />
+                        <span className="text-dark-500 text-xs">AI Assistant</span>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Message Bubble */}
+                  <div
+                    className={`px-4 py-3 text-sm leading-relaxed ${
+                      msg.type === 'user'
+                        ? 'bg-gradient-to-r from-accent-blue to-accent-purple text-white rounded-2xl rounded-br-sm'
+                        : 'glass-card-light text-dark-200 rounded-2xl rounded-bl-sm'
+                    }`}
+                  >
+                    {msg.text.split('\n').map((line, idx) => (
+                      <p key={idx} className={line === '' ? 'h-2' : ''}>
+                        {line}
+                      </p>
+                    ))}
+                  </div>
                 </div>
               </div>
             ))}
+
+            {/* Typing Indicator */}
             {isLoading && (
               <div className="flex justify-start">
-                <div className="bg-gray-100 px-4 py-2 rounded-lg rounded-bl-none">
-                  <div className="flex space-x-1">
-                    <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce"></div>
-                    <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                    <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                <div className="flex flex-col items-start max-w-xs">
+                  <div className="flex items-center gap-1.5 mb-1.5 px-1">
+                    <Bot className="h-3 w-3 text-accent-blue" />
+                    <span className="text-dark-500 text-xs">AI sedang mengetik</span>
                   </div>
-                  <span className="text-xs text-gray-500 ml-2">Deepseek AI sedang berpikir...</span>
+                  <div className="glass-card-light px-5 py-3 rounded-2xl rounded-bl-sm">
+                    <div className="flex items-center space-x-1.5">
+                      <div className="w-2 h-2 bg-accent-blue rounded-full animate-bounce" />
+                      <div className="w-2 h-2 bg-accent-blue rounded-full animate-bounce" style={{ animationDelay: '0.15s' }} />
+                      <div className="w-2 h-2 bg-accent-blue rounded-full animate-bounce" style={{ animationDelay: '0.3s' }} />
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
+            <div ref={messagesEndRef} />
           </div>
-          <div className="p-4 flex gap-4">
-            <input 
-              value={input} 
-              onChange={e => setInput(e.target.value)} 
-              onKeyPress={e => e.key === 'Enter' && sendMessage()} 
-              className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
-              placeholder="Tanya tentang investasi saham..." 
+
+          {/* Suggestions */}
+          {suggestions.length > 0 && !isLoading && (
+            <div className="px-6 py-3 border-t border-white/5 bg-dark-900/30">
+              <p className="text-xs text-dark-500 mb-2">Saran pertanyaan:</p>
+              <div className="flex flex-wrap gap-2">
+                {suggestions.map((suggestion, i) => (
+                  <button
+                    key={i}
+                    onClick={() => handleSendMessage(suggestion)}
+                    className="px-3 py-1.5 glass-card-light text-sm text-accent-blue hover:bg-accent-blue/20 rounded-full transition-all duration-300 hover:scale-105"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Input Area */}
+          <div className="p-4 border-t border-white/5 flex gap-3">
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="input-glow flex-1"
+              placeholder="Contoh: Apa itu PE ratio?"
               disabled={isLoading}
             />
-            <button 
-              onClick={sendMessage} 
-              disabled={isLoading}
-              className={`px-6 py-3 rounded-lg transition duration-200 ${
-                isLoading 
-                  ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
-                  : 'bg-blue-600 text-white hover:bg-blue-700'
-              }`}
+            <button
+              onClick={() => handleSendMessage(input)}
+              disabled={isLoading || !input.trim()}
+              className="p-3 rounded-xl bg-gradient-to-r from-accent-blue to-accent-purple text-white hover:shadow-lg hover:shadow-accent-blue/25 transition-all duration-300 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none"
             >
-              {isLoading ? 'Mengirim...' : 'Kirim'}
+              <Send className="h-5 w-5" />
             </button>
           </div>
         </div>
