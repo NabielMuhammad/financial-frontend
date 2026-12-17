@@ -1,205 +1,117 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, Bot, User } from 'lucide-react';
+import { Send, Bot, X, MessageCircle, Minimize2 } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
 import apiService from '../services/api';
 import { sanitizeInput } from '../utils/security';
 
+const SESSION_KEY = 'investmentor_chat';
+
 const ChatbotSection = () => {
-  const [messages, setMessages] = useState([
-    {
-      type: 'bot',
-      text: 'Halo! Saya adalah Asisten Investasi AI. Silakan tanyakan apa saja seputar investasi saham di Indonesia. 🚀',
-    },
-  ]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [isMinimized, setIsMinimized] = useState(false);
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(SESSION_KEY);
+      return saved ? JSON.parse(saved) : [{ type: 'bot', text: 'Halo! \ud83d\udc4b Saya Asisten Investasi AI. Tanyakan apa saja seputar investasi saham Indonesia.' }];
+    } catch { return [{ type: 'bot', text: 'Halo! \ud83d\udc4b Saya Asisten Investasi AI. Tanyakan apa saja seputar investasi saham Indonesia.' }]; }
+  });
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [suggestions, setSuggestions] = useState([
-    'Apa itu saham?',
-    'Apa itu PE ratio?',
-    'Bagaimana cara diversifikasi?',
-  ]);
-
+  const [suggestions, setSuggestions] = useState(['Apa itu saham?', 'PE ratio?', 'Diversifikasi']);
+  const [unreadCount, setUnreadCount] = useState(0);
   const messagesEndRef = useRef(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   useEffect(() => {
-    if (messages.length > 1) {
-      scrollToBottom();
-    }
+    if (messages.length > 1) sessionStorage.setItem(SESSION_KEY, JSON.stringify(messages.slice(-50)));
   }, [messages]);
 
-  const handleSendMessage = async (messageText) => {
+  useEffect(() => {
+    if (isOpen && messages.length > 1) messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isOpen]);
+
+  useEffect(() => { if (isOpen) setUnreadCount(0); }, [isOpen]);
+
+  const handleSend = async (messageText) => {
     const rawText = typeof messageText === 'string' ? messageText.trim() : '';
-    if (!rawText) return;
-
-    // Sanitize input before displaying and sending
+    if (!rawText || isLoading) return;
     const text = sanitizeInput(rawText);
-
-    const newMessages = [...messages, { type: 'user', text }];
-    setMessages(newMessages);
-    setInput('');
-    setIsLoading(true);
-    setSuggestions([]);
-
+    setMessages(prev => [...prev, { type: 'user', text }]);
+    setInput(''); setIsLoading(true); setSuggestions([]);
     try {
       const response = await apiService.sendChatMessage(rawText);
-
-      const botMessage = {
-        type: 'bot',
-        text: response.reply || 'Maaf, terjadi kesalahan. Coba lagi nanti.',
-      };
-
-      setMessages((prev) => [...prev, botMessage]);
-
-      if (response.suggestions && response.suggestions.length > 0) {
-        setSuggestions(response.suggestions);
-      }
-    } catch (error) {
-      console.error('Error sending message:', error);
-      const errorMessage = {
-        type: 'bot',
-        text: 'Maaf, server sedang mengalami gangguan. Silakan coba beberapa saat lagi. 🔧',
-      };
-      setMessages((prev) => [...prev, errorMessage]);
-    } finally {
-      setIsLoading(false);
-    }
+      setMessages(prev => [...prev, { type: 'bot', text: response.reply || 'Maaf, terjadi kesalahan.' }]);
+      if (response.suggestions?.length > 0) setSuggestions(response.suggestions);
+      if (!isOpen) setUnreadCount(c => c + 1);
+    } catch {
+      setMessages(prev => [...prev, { type: 'bot', text: 'Maaf, server sedang bermasalah. Coba lagi nanti. \ud83d\udd27' }]);
+    } finally { setIsLoading(false); }
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage(input);
-    }
-  };
+  const handleKeyDown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(input); } };
 
   return (
-    <section id="chatbot" className="section-dark py-20">
-      <div className="container mx-auto px-4">
-        <h2 className="text-3xl md:text-4xl font-bold text-white text-center mb-4 animate-fade-in">
-          AI Investment Assistant
-        </h2>
-        <p className="text-lg text-dark-400 text-center mb-12 animate-fade-in animation-delay-100">
-          Tanyakan apapun tentang analisis fundamental, teknikal, dan strategi investasi
-        </p>
-
-        <div className="max-w-4xl mx-auto glass-card overflow-hidden animate-fade-in animation-delay-200">
-          {/* Chat Header */}
-          <div className="bg-gradient-to-r from-accent-blue/10 via-accent-purple/10 to-accent-cyan/10 px-6 py-4 border-b border-white/5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-accent-blue/10">
-                <Bot className="h-5 w-5 text-accent-blue" />
-              </div>
-              <div>
-                <h3 className="text-white font-semibold text-sm">InvestMentor AI</h3>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2 h-2 rounded-full bg-accent-emerald animate-pulse" />
-                  <span className="text-dark-500 text-xs">Online</span>
+    <div className="chat-widget">
+      {isOpen && (
+        <div className="mb-3 w-[360px] max-w-[calc(100vw-2rem)] animate-scale-in">
+          <div className="glass-card overflow-hidden flex flex-col" style={{ height: isMinimized ? '56px' : '500px' }}>
+            <div className="bg-gradient-to-r from-accent-blue/10 via-accent-purple/10 to-accent-cyan/10 px-4 py-3 border-b border-white/5 flex items-center justify-between flex-shrink-0 cursor-pointer" onClick={() => setIsMinimized(!isMinimized)}>
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-accent-blue/10"><Bot className="h-4 w-4 text-accent-blue" /></div>
+                <div>
+                  <h3 className="text-white font-semibold text-sm">InvestMentor AI</h3>
+                  <div className="flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-accent-emerald animate-pulse" /><span className="text-dark-500 text-[10px]">Online</span></div>
                 </div>
+              </div>
+              <div className="flex items-center gap-1">
+                <button onClick={(e) => { e.stopPropagation(); setIsMinimized(!isMinimized); }} className="p-1.5 rounded-lg text-dark-500 hover:text-white hover:bg-white/10 transition-all"><Minimize2 className="h-3.5 w-3.5" /></button>
+                <button onClick={(e) => { e.stopPropagation(); setIsOpen(false); }} className="p-1.5 rounded-lg text-dark-500 hover:text-white hover:bg-white/10 transition-all"><X className="h-3.5 w-3.5" /></button>
               </div>
             </div>
-          </div>
-
-          {/* Messages Area */}
-          <div className="h-96 overflow-y-auto p-6 space-y-5 bg-dark-900/50">
-            {messages.map((msg, i) => (
-              <div key={i} className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`flex flex-col ${msg.type === 'user' ? 'items-end' : 'items-start'} max-w-xs lg:max-w-md`}>
-                  {/* Icon label */}
-                  <div className="flex items-center gap-1.5 mb-1.5 px-1">
-                    {msg.type === 'user' ? (
-                      <>
-                        <span className="text-dark-500 text-xs">Anda</span>
-                        <User className="h-3 w-3 text-dark-500" />
-                      </>
-                    ) : (
-                      <>
-                        <Bot className="h-3 w-3 text-accent-blue" />
-                        <span className="text-dark-500 text-xs">AI Assistant</span>
-                      </>
-                    )}
-                  </div>
-
-                  {/* Message Bubble */}
-                  <div
-                    className={`px-4 py-3 text-sm leading-relaxed ${
-                      msg.type === 'user'
-                        ? 'bg-gradient-to-r from-accent-blue to-accent-purple text-white rounded-2xl rounded-br-sm'
-                        : 'glass-card-light text-dark-200 rounded-2xl rounded-bl-sm'
-                    }`}
-                  >
-                    {msg.text.split('\n').map((line, idx) => (
-                      <p key={idx} className={line === '' ? 'h-2' : ''}>
-                        {line}
-                      </p>
-                    ))}
-                  </div>
+            {!isMinimized && (
+              <>
+                <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-dark-900/60">
+                  {messages.map((msg, i) => (
+                    <div key={i} className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      <div className="max-w-[85%]">
+                        <div className="flex items-center gap-1.5 mb-1 px-0.5">
+                          {msg.type === 'user' ? <span className="text-dark-600 text-[10px] ml-auto">Anda</span> : <><Bot className="h-3 w-3 text-accent-blue" /><span className="text-dark-600 text-[10px]">AI</span></>}
+                        </div>
+                        <div className={`px-3.5 py-2.5 text-sm leading-relaxed ${msg.type === 'user' ? 'bg-gradient-to-r from-accent-blue to-accent-purple text-white rounded-2xl rounded-br-sm' : 'glass-card-light text-dark-200 rounded-2xl rounded-bl-sm'}`}>
+                          {msg.type === 'bot' ? (
+                            <ReactMarkdown components={{ p: ({children}) => <p className="mb-1.5 last:mb-0">{children}</p>, ul: ({children}) => <ul className="list-disc list-inside space-y-0.5 mb-1.5">{children}</ul>, strong: ({children}) => <strong className="text-white font-semibold">{children}</strong>, code: ({children}) => <code className="bg-dark-800 px-1.5 py-0.5 rounded text-accent-cyan text-xs">{children}</code> }}>{msg.text}</ReactMarkdown>
+                          ) : msg.text}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {isLoading && (
+                    <div className="flex justify-start"><div className="glass-card-light px-4 py-3 rounded-2xl rounded-bl-sm"><div className="flex items-center gap-1.5"><div className="w-1.5 h-1.5 bg-accent-blue rounded-full animate-bounce" /><div className="w-1.5 h-1.5 bg-accent-blue rounded-full animate-bounce" style={{ animationDelay: '0.15s' }} /><div className="w-1.5 h-1.5 bg-accent-blue rounded-full animate-bounce" style={{ animationDelay: '0.3s' }} /></div></div></div>
+                  )}
+                  <div ref={messagesEndRef} />
                 </div>
-              </div>
-            ))}
-
-            {/* Typing Indicator */}
-            {isLoading && (
-              <div className="flex justify-start">
-                <div className="flex flex-col items-start max-w-xs">
-                  <div className="flex items-center gap-1.5 mb-1.5 px-1">
-                    <Bot className="h-3 w-3 text-accent-blue" />
-                    <span className="text-dark-500 text-xs">AI sedang mengetik</span>
-                  </div>
-                  <div className="glass-card-light px-5 py-3 rounded-2xl rounded-bl-sm">
-                    <div className="flex items-center space-x-1.5">
-                      <div className="w-2 h-2 bg-accent-blue rounded-full animate-bounce" />
-                      <div className="w-2 h-2 bg-accent-blue rounded-full animate-bounce" style={{ animationDelay: '0.15s' }} />
-                      <div className="w-2 h-2 bg-accent-blue rounded-full animate-bounce" style={{ animationDelay: '0.3s' }} />
+                {suggestions.length > 0 && !isLoading && (
+                  <div className="px-4 py-2.5 border-t border-white/5 bg-dark-900/40 flex-shrink-0">
+                    <div className="flex flex-wrap gap-1.5">
+                      {suggestions.map((s, i) => (<button key={i} onClick={() => handleSend(s)} className="px-2.5 py-1 glass-card-light text-xs text-accent-blue hover:bg-accent-blue/10 rounded-full transition-all">{s}</button>))}
                     </div>
                   </div>
-                </div>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Suggestions */}
-          {suggestions.length > 0 && !isLoading && (
-            <div className="px-6 py-3 border-t border-white/5 bg-dark-900/30">
-              <p className="text-xs text-dark-500 mb-2">Saran pertanyaan:</p>
-              <div className="flex flex-wrap gap-2">
-                {suggestions.map((suggestion, i) => (
-                  <button
-                    key={i}
-                    onClick={() => handleSendMessage(suggestion)}
-                    className="px-3 py-1.5 glass-card-light text-sm text-accent-blue hover:bg-accent-blue/20 rounded-full transition-all duration-300 hover:scale-105"
-                  >
-                    {suggestion}
+                )}
+                <div className="p-3 border-t border-white/5 flex gap-2 flex-shrink-0">
+                  <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} className="input-glow flex-1 text-sm py-2.5" placeholder="Ketik pertanyaan..." disabled={isLoading} />
+                  <button onClick={() => handleSend(input)} disabled={isLoading || !input.trim()} className="p-2.5 rounded-xl bg-gradient-to-r from-accent-blue to-accent-purple text-white hover:shadow-lg hover:shadow-accent-blue/20 transition-all disabled:opacity-30 disabled:cursor-not-allowed flex-shrink-0">
+                    <Send className="h-4 w-4" />
                   </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Input Area */}
-          <div className="p-4 border-t border-white/5 flex gap-3">
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              className="input-glow flex-1"
-              placeholder="Contoh: Apa itu PE ratio?"
-              disabled={isLoading}
-            />
-            <button
-              onClick={() => handleSendMessage(input)}
-              disabled={isLoading || !input.trim()}
-              className="p-3 rounded-xl bg-gradient-to-r from-accent-blue to-accent-purple text-white hover:shadow-lg hover:shadow-accent-blue/25 transition-all duration-300 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none"
-            >
-              <Send className="h-5 w-5" />
-            </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
-      </div>
-    </section>
+      )}
+      <button onClick={() => setIsOpen(!isOpen)} className="chat-fab relative" aria-label={isOpen ? 'Tutup chat' : 'Buka chat'}>
+        {isOpen ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
+        {unreadCount > 0 && !isOpen && <span className="chat-badge">{unreadCount}</span>}
+      </button>
+    </div>
   );
 };
 

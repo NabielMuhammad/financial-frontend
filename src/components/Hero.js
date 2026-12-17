@@ -1,127 +1,117 @@
-import React from 'react';
-import { ChevronRight, TrendingUp, Users, Target, BarChart3 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowRight, Play, Pause } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 const Hero = ({ onGetStarted }) => {
-  const stats = [
-    { icon: <Users className="h-4 w-4 text-accent-blue" />, value: '10K+', label: 'Users Aktif' },
-    { icon: <Target className="h-4 w-4 text-accent-emerald" />, value: '95%', label: 'Akurasi AI' },
-    { icon: <BarChart3 className="h-4 w-4 text-accent-purple" />, value: '50+', label: 'Saham IDX' },
-  ];
+  const videoRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(true);
 
-  const portfolioStocks = [
-    { symbol: 'BBCA', change: '+2.3%', positive: true },
-    { symbol: 'BBRI', change: '-1.2%', positive: false },
-    { symbol: 'TLKM', change: '+0.8%', positive: true },
-    { symbol: 'ASII', change: '+1.5%', positive: true },
-  ];
+  const togglePlay = () => {
+    if (!videoRef.current) return;
+    if (videoRef.current.paused) {
+      videoRef.current.play();
+      setIsPlaying(true);
+    } else {
+      videoRef.current.pause();
+      setIsPlaying(false);
+    }
+  };
 
   return (
-    <section id="home" className="mesh-gradient min-h-screen flex items-center relative overflow-hidden">
-      {/* Decorative elements */}
-      <div className="absolute top-20 left-10 w-72 h-72 bg-accent-blue/5 rounded-full blur-3xl" />
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-accent-purple/5 rounded-full blur-3xl" />
+    <section id="home" className="relative min-h-[90vh] bg-lambo-carbony flex items-center overflow-hidden">
+      {/* VIDEO BACKGROUND */}
+      <div className="absolute inset-0 z-0">
+        <video
+          ref={videoRef}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover"
+        >
+          <source src="/videos/Vidio.mp4" type="video/mp4" />
+        </video>
+        {/* Dark overlay agar teks tetap terbaca dengan kontras tajam */}
+        <div className="absolute inset-0 bg-black/50"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent"></div>
+      </div>
 
-      <div className="container mx-auto px-4 py-20">
-        <div className="grid md:grid-cols-2 gap-12 lg:gap-20 items-center">
-          {/* Left Content */}
-          <div className="animate-fade-in">
-            {/* Badge */}
-            <div className="inline-flex items-center glass-card-light px-4 py-2 mb-8">
-              <span className="text-sm text-dark-300">
-                🚀 Platform Edukasi #1 di Indonesia
-              </span>
-            </div>
+      <div className="container mx-auto px-4 lg:px-8 relative z-10 w-full">
+        <div className="w-full lg:w-3/4 pt-20 pb-32">
+          
+          {/* Eyebrow Label */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            className="mb-6 uppercase text-lambo-pearl text-sm tracking-widest font-lambo flex items-center gap-3"
+          >
+            <div className="w-8 h-[2px] bg-lambo-giallo"></div>
+            Platform Edukasi Investasi
+          </motion.div>
 
-            {/* Heading */}
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight mb-6">
-              Belajar Investasi{' '}
-              <br className="hidden sm:block" />
-              Saham dengan{' '}
-              <span className="gradient-text">AI Assistant</span>
-            </h1>
+          {/* Monolithic Headline */}
+          <motion.h1 
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+            className="text-5xl md:text-[72px] lg:text-[100px] leading-[0.95] text-lambo-pearl font-lambo tracking-lambo mb-8"
+          >
+            KECERDASAN<br />
+            BUATAN<br />
+            UNTUK SAHAM
+          </motion.h1>
 
-            {/* Subtitle */}
-            <p className="text-lg text-dark-400 mb-8 max-w-lg leading-relaxed">
-              Platform edukasi dengan simulasi trading, prediksi harga AI, dan chatbot cerdas untuk membantu perjalanan investasi Anda.
-            </p>
+          {/* Body Copy */}
+          <motion.p 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="text-lambo-pearl text-lg mb-12 max-w-lg uppercase font-lambo tracking-lambo leading-relaxed opacity-80"
+          >
+            Simulasi trading tanpa risiko, prediksi harga berbasis AI, dan asisten cerdas dalam satu antarmuka eksklusif.
+          </motion.p>
 
-            {/* CTA */}
-            <button
-              onClick={onGetStarted}
-              className="btn-glow text-lg px-8 py-4 flex items-center justify-center gap-2 mb-10"
-            >
-              Mulai Sekarang
-              <ChevronRight className="h-5 w-5" />
+          {/* Action Row */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-wrap items-center gap-6"
+          >
+            <button onClick={onGetStarted} className="btn-giallo font-lambo tracking-lambo group">
+              MULAI SEKARANG <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
             </button>
-
-            {/* Stats */}
-            <div className="flex flex-wrap gap-4">
-              {stats.map((stat, i) => (
-                <div
-                  key={i}
-                  className={`glass-card-light px-5 py-3 flex items-center gap-3 animate-fade-in animation-delay-${(i + 2) * 100}`}
-                >
-                  <div className="p-1.5 rounded-lg bg-white/5">{stat.icon}</div>
-                  <div>
-                    <div className="text-white font-bold text-lg">{stat.value}</div>
-                    <div className="text-dark-500 text-xs">{stat.label}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Right - Portfolio Card */}
-          <div className="animate-float animation-delay-300">
-            <div className="glass-card p-6 relative">
-              {/* Card glow effect */}
-              <div className="absolute -inset-1 bg-gradient-to-r from-accent-blue/20 via-accent-purple/20 to-accent-cyan/20 rounded-2xl blur-xl opacity-50" />
-
-              <div className="relative">
-                {/* Card Header */}
-                <div className="flex items-center justify-between mb-6">
-                  <div className="flex items-center gap-2">
-                    <div className="p-2 rounded-lg bg-accent-blue/10">
-                      <TrendingUp className="h-5 w-5 text-accent-blue" />
-                    </div>
-                    <h3 className="font-semibold text-white">Portfolio Simulator</h3>
-                  </div>
-                  <span className="text-xs text-dark-500">Live</span>
-                </div>
-
-                {/* Stock rows */}
-                <div className="space-y-3 mb-6">
-                  {portfolioStocks.map((stock) => (
-                    <div
-                      key={stock.symbol}
-                      className="flex justify-between items-center p-3 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] transition-colors"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-blue/20 to-accent-purple/20 flex items-center justify-center text-xs font-bold text-white">
-                          {stock.symbol.substring(0, 2)}
-                        </div>
-                        <span className="text-dark-200 font-medium text-sm">{stock.symbol}</span>
-                      </div>
-                      <span className={`font-semibold text-sm ${stock.positive ? 'text-accent-emerald' : 'text-accent-rose'}`}>
-                        {stock.change}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Divider */}
-                <div className="h-px bg-gradient-to-r from-transparent via-dark-600 to-transparent mb-4" />
-
-                {/* Total */}
-                <div className="flex justify-between items-center">
-                  <span className="text-dark-500 text-sm">Total Nilai</span>
-                  <span className="text-2xl font-bold gradient-text">Rp 24.970.000</span>
-                </div>
-              </div>
-            </div>
-          </div>
+            <a href="#fitur" onClick={(e) => { e.preventDefault(); document.getElementById('fitur')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-ghost-dark font-lambo tracking-lambo uppercase text-sm group">
+              PELAJARI FITUR <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+            </a>
+          </motion.div>
         </div>
       </div>
+
+      {/* Hero slide indicator and pause control anchored to bottom right */}
+      <motion.div 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1, delay: 1 }}
+        className="absolute bottom-10 right-10 z-10 hidden lg:flex items-center gap-6"
+      >
+        <div className="flex gap-4">
+          <div className="w-10 h-0.5 bg-lambo-pearl"></div>
+          <div className="w-10 h-0.5 bg-lambo-steel-mid"></div>
+          <div className="w-10 h-0.5 bg-lambo-steel-mid"></div>
+        </div>
+        <button
+          onClick={togglePlay}
+          className="border border-lambo-pearl w-10 h-10 flex items-center justify-center hover:bg-lambo-pearl hover:text-lambo-carbony transition-colors text-lambo-pearl"
+          title={isPlaying ? 'Pause Video' : 'Play Video'}
+        >
+          {isPlaying
+            ? <Pause size={14} />
+            : <Play size={14} className="ml-1" />
+          }
+        </button>
+      </motion.div>
     </section>
   );
 };

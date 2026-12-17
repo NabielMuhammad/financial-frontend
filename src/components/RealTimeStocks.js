@@ -70,6 +70,7 @@ const RealTimeStocks = () => {
         intervalRef.current = null;
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoUpdateEnabled, connectionStatus, updateInterval]);
 
   useEffect(() => {
@@ -160,6 +161,7 @@ const RealTimeStocks = () => {
       }
       isRequestingRef.current = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleManualUpdate = () => {

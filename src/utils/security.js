@@ -2,7 +2,8 @@
 
 /**
  * Sanitize user input to prevent XSS attacks
- * Escapes HTML entities in the input string
+ * NOTE: Only use for displaying in non-React contexts.
+ * React's JSX already escapes output by default.
  */
 export const sanitizeInput = (input) => {
   if (typeof input !== 'string') return '';
@@ -55,12 +56,23 @@ export const getPasswordStrength = (password) => {
 /**
  * Decode JWT payload without external library (for expiry check only)
  * WARNING: This does NOT verify the signature — that must be done server-side
+ * Handles URL-safe base64 encoding used in JWT tokens
  */
 export const decodeTokenPayload = (token) => {
   try {
+    if (!token || typeof token !== 'string') return null;
     const parts = token.split('.');
     if (parts.length !== 3) return null;
-    const payload = JSON.parse(atob(parts[1]));
+
+    // Handle URL-safe base64: replace - with + and _ with /
+    let base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    // Add padding if needed
+    const padding = base64.length % 4;
+    if (padding) {
+      base64 += '='.repeat(4 - padding);
+    }
+
+    const payload = JSON.parse(atob(base64));
     return payload;
   } catch {
     return null;
@@ -69,26 +81,27 @@ export const decodeTokenPayload = (token) => {
 
 /**
  * Check if a JWT token has expired
+ * Tokens without exp claim are treated as EXPIRED (secure default)
  */
 export const isTokenExpired = (token) => {
-  // Mock tokens (used in dev fallback) never expire
-  if (token && token.startsWith('mock-token')) return false;
-  
+  if (!token || typeof token !== 'string') return true;
+
   const payload = decodeTokenPayload(token);
-  if (!payload || !payload.exp) return false; // No expiry = don't block
-  return Date.now() >= payload.exp * 1000;
+  // No valid payload or no expiry claim = treat as expired (secure default)
+  if (!payload || !payload.exp) return true;
+
+  // Add 10-second buffer to account for clock skew
+  return Date.now() >= (payload.exp * 1000) - 10000;
 };
 
 /**
  * Simple client-side rate limiter
- * Returns a function that returns true if allowed, false if rate-limited
  */
 export const createRateLimiter = (maxAttempts = 5, windowMs = 60000) => {
   const attempts = [];
   
   return () => {
     const now = Date.now();
-    // Remove expired attempts
     while (attempts.length > 0 && now - attempts[0] > windowMs) {
       attempts.shift();
     }
@@ -115,4 +128,13 @@ export const sanitizeObject = (obj) => {
     );
   }
   return obj;
+};
+
+/**
+ * Securely clear all authentication data
+ */
+export const clearAuthData = () => {
+  localStorage.removeItem('auth_token');
+  localStorage.removeItem('user');
+  sessionStorage.clear();
 };
