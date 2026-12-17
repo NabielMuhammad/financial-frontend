@@ -39,10 +39,7 @@ npm install
 ```
 
 ### 2. Configure Environment (Optional)
-Copy `.env.example` to `.env` if you need to override the default backend URLs:
-```bash
-cp .env.example .env
-```
+Create a `.env` file in the root directory if you need to override the default backend URLs (`REACT_APP_API_URL`, `REACT_APP_WS_URL`).
 
 ### 3. Start Development Server
 ```bash
